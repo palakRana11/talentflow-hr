@@ -1,5 +1,5 @@
 // src/api/assessmentsApi.js
-
+import { db } from "../db";
 // Fetch assessment by jobId
 export const fetchAssessment = async (jobId) => {
   if (!jobId) throw new Error("jobId required");
@@ -36,7 +36,9 @@ export const saveAssessment = async (jobId, assessment) => {
       body: JSON.stringify(assessment),
     });
     if (!res.ok) throw new Error("Save failed: " + res.status);
-    return await res.json();
+    const saved = await res.json();
+    try { await db.assessments.put({ ...saved }); } catch(e){ console.warn('Dexie write failed', e); }
+    return saved;
   } catch (err) {
     console.warn("Save failed, using fallback:", err);
     return assessment;

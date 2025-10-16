@@ -1,4 +1,5 @@
 // Simulated API for Candidates
+import { db } from "../db";
 const API_BASE = "/api";
 
 /**
@@ -43,7 +44,10 @@ export async function createCandidate(candidate) {
     body: JSON.stringify(candidate),
   });
   if (!res.ok) throw new Error("Failed to create candidate");
-  return res.json();
+  const created = await res.json();
+  // write-through to Dexie
+  try { await db.candidates.put(created); } catch(e){ console.warn('Dexie write failed', e); }
+  return created;
 }
 
 /**
@@ -56,6 +60,10 @@ export async function updateCandidate(id, patch) {
     body: JSON.stringify(patch),
   });
   if (!res.ok) throw new Error("Failed to update candidate");
-  return res.json();
+  const updated = await res.json();
+  // write-through to Dexie
+  try { await db.candidates.put(updated); } catch(e){ console.warn('Dexie write failed', e); }
+  return updated;
 }
+
 

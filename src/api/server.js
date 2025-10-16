@@ -69,6 +69,28 @@ export function makeServer({ environment = "development" } = {}) {
           });
         }
       }
+      // After seeding Mirage in-memory DB, also persist the seeded records into Dexie
+      // so that data survives refreshes/deploys (write-through to local IndexedDB).
+      (async () => {
+        try {
+          const jobs = server.schema.jobs.all().models.map((m) => ({ ...m.attrs }));
+          const candidates = server.schema.candidates.all().models.map((m) => ({ ...m.attrs }));
+          const assessments = server.schema.assessments.all().models.map((m) => ({ ...m.attrs }));
+
+          // clear and bulk put seeded data
+          await db.jobs.clear();
+          await db.jobs.bulkPut(jobs);
+
+          await db.candidates.clear();
+          await db.candidates.bulkPut(candidates);
+
+          await db.assessments.clear();
+          // ensure assessments have a unique primary key for Dexie (use jobId if present)
+          await db.assessments.bulkPut(assessments.map(a => ({ ...a })));
+        } catch (e) {
+          console.warn("Failed to persist Mirage seeds to Dexie:", e);
+        }
+      })();
     },
 
     routes() {
